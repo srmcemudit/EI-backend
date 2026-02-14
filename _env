@@ -17,6 +17,14 @@ MONGO_DB=boilerplate_database
 MONGO_USER=
 MONGO_PASS=
 
+# Postgres sql
+
+DB_HOST = 'localhost',
+DB_USER = 'postgres',
+DB_PORT = 5432,
+DB_PASS = 123,
+DB = 'postgres'
+
 # MongoDB: DNS Seedlist Connection Format
 MONGO_DNS_SEEDLIST_CONNECTION=mongodb+srv://<user>:<password>@<uri-and-options>
 

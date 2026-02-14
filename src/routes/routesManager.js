@@ -6,7 +6,7 @@ const routesManager = Router();
  */
 routesManager.get('/', (req, res) => {
 	const status = 200;
-	res.status(status).end();
+	res.status(status).send('hello');
 });
 
 

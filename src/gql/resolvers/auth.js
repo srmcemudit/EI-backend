@@ -3,19 +3,51 @@ import bcrypt from 'bcrypt';
 
 import { isValidEmail, isStrongPassword } from '../../helpers/validations.js';
 
+const BCRYPT_SALT_ROUNDS = 10;
+
 /**
  * All resolvers related to auth
  * @typedef {Object}
  */
 export default {
-	Query: {
-	},
+	Query: {},
 	Mutation: {
 		/**
-		 * It allows to users to register as long as the limit of allowed users has not been reached
-		 */
-		registerUser: async (parent, { email, password }, context) => {
-			if (!email || !password) {
+     * It allows to users to register as long as the limit of allowed users has not been reached
+     */
+		registerUser: async (parent, args, context) => {
+			const {
+				email,
+				password,
+				fname,
+				lname,
+				mobile,
+				displayName,
+				userType,
+				doctor_id,
+				clinicname,
+				country,
+				landmark,
+				state,
+				city,
+				zipcode,
+			} = args;
+			if (
+				!email ||
+        !password ||
+        !fname ||
+        !lname ||
+        !mobile ||
+        !displayName ||
+        !userType ||
+        !doctor_id ||
+		!clinicname ||
+        !country ||
+		!landmark ||
+        !state ||
+        !city ||
+        !zipcode
+			) {
 				throw new UserInputError('Data provided is not valid');
 			}
 
@@ -26,34 +58,130 @@ export default {
 			if (!isStrongPassword(password)) {
 				throw new UserInputError('The password is not secure enough');
 			}
-
-			const registeredUsersCount = await context.di.model.Users.find().estimatedDocumentCount();
-
-			context.di.authValidation.ensureLimitOfUsersIsNotReached(registeredUsersCount);
-
-			const isAnEmailAlreadyRegistered = await context.di.model.Users.findOne({ email }).lean();
-
-			if (isAnEmailAlreadyRegistered) {
-				throw new UserInputError('Data provided is not valid');
+	
+			const existingUser = await context.di.db.query(
+				'SELECT * FROM public.users WHERE email = $1',
+				[email],
+			);
+	
+			if (existingUser.rows.length > 0) {
+				throw new UserInputError('User Already Exists');
 			}
+			const hashedPassword = await bcrypt.hash(password, BCRYPT_SALT_ROUNDS);
 
-			await new context.di.model.Users({ email, password }).save();
+			await context.di.db.query('BEGIN');
 
-			const user = await context.di.model.Users.findOne({ email }).lean();
+			try {
+				const userResult = await context.di.db.query(
+					`INSERT INTO public.users (
+		fname,
+		lname,
+		display_name,
+		email,
+		mobile,
+		password,
+		usertype,
+		status,
+		doctor_id_legacy,
+		verify_status,
+		clienttype,
+		created_at
+	)
+	VALUES (
+		$1,
+		$2,
+		$3,
+		$4,
+		$5,
+		$6,
+		'doctor',
+		'active',
+		$7,
+		'unverified',
+		NULL,
+		NOW()
+	)  RETURNING userid, email, usertype, status`,
+					[fname, lname, displayName, email, mobile, hashedPassword, doctor_id]
+				);
+				const user = userResult.rows[0];
 
-			return {
-				token: context.di.jwt.createAuthToken(user.email, user.isAdmin, user.isActive, user.uuid)
-			};
+				await context.di.db.query(
+					`INSERT INTO addresses (
+					user_id,
+					address_type,
+					is_default_billing,
+					first_name,
+					last_name,
+					address_line1,
+					address_line2,
+					landmark,
+					city_text,
+					state_text,
+					country_text,
+					pincode,
+					phone,
+					email,
+					created_at
+				)
+				 VALUES (
+				 $1,
+				 'billing',
+				 true,
+				 $2,
+				 $3,
+				'add1',
+				'add2',
+				 $4,
+				 $5,
+				 $6,
+				 $7,
+				 $8,
+				 $9,
+				 $10,
+				 NOW()
+				
+				 )`, [user.userid, fname, lname, landmark, city, state, country, zipcode, mobile, email]);
+
+				await context.di.db.query(
+					`INSERT INTO public.doctor_profiles (
+					user_id,
+					doctor_id,
+					clinic_name
+				 )
+				 VALUES (
+				 $1,
+				 $2,
+				 $3
+
+				 )`, [user.userid, doctor_id, clinicname]);
+
+				await context.di.db.query('COMMIT');
+
+				return {
+					token: context.di.jwt.createAuthToken(
+						user.email
+					),
+				};
+				
+			} catch (error) {
+				await context.di.db.query('ROLLBACK');
+				throw error;
+			}
 		},
 		/**
-		 * It allows users to authenticate. Users with property isActive with value false are not allowed to authenticate. When an user authenticates the value of lastLogin will be updated
-		 */
+     * It allows users to authenticate. Users with property isActive with value false are not allowed to authenticate. When an user authenticates the value of lastLogin will be updated
+     */
 		authUser: async (parent, { email, password }, context) => {
 			if (!email || !password) {
 				throw new UserInputError('Invalid credentials');
 			}
 
-			const user = await context.di.model.Users.findOne({ email, isActive: true }).lean();
+			const result = await context.di.db.query(
+				'SELECT * FROM users WHERE email=$1 AND is_active=true',
+				[email],
+			);
+
+			const user = result.rows[0];
 
 			if (!user) {
 				throw new UserInputError('User not found or login not allowed');
@@ -65,21 +193,29 @@ export default {
 				throw new UserInputError('Invalid credentials');
 			}
 
-			await context.di.model.Users.findOneAndUpdate({ email }, { lastLogin: new Date().toISOString() }, { new: true }).lean();
+			await context.di.db.query(
+				'UPDATE users SET last_login=$1 WHERE email=$2',
+				[new Date().toISOString(), email],
+			);
 
 			return {
-				token: context.di.jwt.createAuthToken(user.email, user.isAdmin, user.isActive, user.uuid)
+				token: context.di.jwt.createAuthToken(
+					user.email,
+					user.isAdmin,
+					user.isActive,
+					user.uuid,
+				),
 			};
 		},
 		/**
-		 * It allows to user to delete their account permanently (this action does not delete the records associated with the user, it only deletes their user account)
-		 */
-		deleteMyUserAccount:  async (parent, args, context) => {
+     * It allows to user to delete their account permanently (this action does not delete the records associated with the user, it only deletes their user account)
+     */
+		deleteMyUserAccount: async (parent, args, context) => {
 			context.di.authValidation.ensureThatUserIsLogged(context);
 
 			const user = await context.di.authValidation.getUser(context);
 
 			return context.di.model.Users.deleteOne({ uuid: user.uuid });
-		}
-	}
+		},
+	},
 };

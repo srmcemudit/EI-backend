@@ -9,11 +9,13 @@ export default {
 		 */
 		listAllUsers:  async (parent, args, context) => {
 			context.di.authValidation.ensureThatUserIsLogged(context);
-
 			context.di.authValidation.ensureThatUserIsAdministrator(context);
-
-			const sortCriteria = { isAdmin: 'desc', registrationDate: 'asc' };
-			return context.di.model.Users.find().sort(sortCriteria).lean();
+			// const sortCriteria = { isAdmin: 'desc', registrationDate: 'asc' };
+			// return context.di.model.Users.find().sort(sortCriteria).lean();
+			const result = await context.di.db.query(`
+      SELECT * FROM public.users
+      ORDER BY userid DESC`);
+			return result.rows;
 		}
 	},
 	Mutation: {

@@ -1,8 +1,6 @@
 import dotenv from 'dotenv';
 dotenv.config();
 
-import { ENVIRONMENT } from './environment.js';
-
 
 /* Home doc */
 /**
@@ -34,14 +32,20 @@ const limitOfUsersRegistered = 0; /* Set the value to 0 to not use the limit. Re
  * @property {number} port - The port for running this application
  */
 export const environmentVariablesConfig = Object.freeze({
-	formatConnection: process.env.MONGO_FORMAT_CONNECTION || 'standard',
-	mongoDNSseedlist: process.env.MONGO_DNS_SEEDLIST_CONNECTION || '',
-	dbHost: process.env.MONGO_HOST || '127.0.0.1',
-	dbPort: process.env.MONGO_PORT || '27017',
-	database: process.env.MONGO_DB || 'boilerplate_database',
-	mongoUser: process.env.MONGO_USER || '',
-	mongoPass: process.env.MONGO_PASS || '',
-	environment: (process.env.ENVIRONMENT === ENVIRONMENT.DEVELOPMENT) ? ENVIRONMENT.DEVELOPMENT : ENVIRONMENT.PRODUCTION,
+	// formatConnection: process.env.MONGO_FORMAT_CONNECTION || 'standard',
+	// mongoDNSseedlist: process.env.MONGO_DNS_SEEDLIST_CONNECTION || '',
+	// dbHost: process.env.MONGO_HOST || '127.0.0.1',
+	// dbPort: process.env.MONGO_PORT || '27017',
+	// database: process.env.MONGO_DB || 'boilerplate_database',
+	// mongoUser: process.env.MONGO_USER || '',
+	// mongoPass: process.env.MONGO_PASS || '',
+	// environment: (process.env.ENVIRONMENT === ENVIRONMENT.DEVELOPMENT) ? ENVIRONMENT.DEVELOPMENT : ENVIRONMENT.PRODUCTION,
+	// port: Number(process.env.PORT) || serverPortByDefault
+	dbhost: process.env.DB_HOST || '127.0.0.1',
+	dbport: process.env.DB_PORT || '5432',
+	database: process.env.DB || 'postgres',
+	dbuser: process.env.DB_USER || 'postgres',
+	dbpass: process.env.DB_PASS || '123',
 	port: Number(process.env.PORT) || serverPortByDefault
 });
 

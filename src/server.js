@@ -1,4 +1,4 @@
-import mongoose from 'mongoose';
+// import mongoose from 'mongoose';
 import express from 'express';
 import helmet from 'helmet';
 import favicon from 'serve-favicon';
@@ -18,40 +18,43 @@ import { initTypeDefinition } from './gql/types/index.js';
 import { resolvers } from './gql/resolvers/index.js';
 import { getListOfIPV4Address } from './helpers/getListOfIPV4Address.js';
 import routesManager from './routes/routesManager.js';
+import { connectDB } from './database/connection.js';
 
 
-mongoose.set('strictQuery', true);
+// mongoose.set('strictQuery', true);
 
-if (environmentVariablesConfig.formatConnection === 'DNSseedlist' && environmentVariablesConfig.mongoDNSseedlist !== '') {
-	mongoose.connect(environmentVariablesConfig.mongoDNSseedlist);
-} else {
-	if (environmentVariablesConfig.mongoUser !== '' && environmentVariablesConfig.mongoPass !== '') {
-		mongoose.connect(`mongodb://${environmentVariablesConfig.mongoUser}:${environmentVariablesConfig.mongoPass}@${environmentVariablesConfig.dbHost}:${environmentVariablesConfig.dbPort}/${environmentVariablesConfig.database}`);
-	} else {
-		mongoose.connect(`mongodb://${environmentVariablesConfig.dbHost}:${environmentVariablesConfig.dbPort}/${environmentVariablesConfig.database}`);
-	}
-}
+// if (environmentVariablesConfig.formatConnection === 'DNSseedlist' && environmentVariablesConfig.mongoDNSseedlist !== '') {
+// 	mongoose.connect(environmentVariablesConfig.mongoDNSseedlist);
+// } else {
+// 	if (environmentVariablesConfig.mongoUser !== '' && environmentVariablesConfig.mongoPass !== '') {
+// 		mongoose.connect(`mongodb://${environmentVariablesConfig.mongoUser}:${environmentVariablesConfig.mongoPass}@${environmentVariablesConfig.dbHost}:${environmentVariablesConfig.dbPort}/${environmentVariablesConfig.database}`);
+// 	} else {
+// 		mongoose.connect(`mongodb://${environmentVariablesConfig.dbHost}:${environmentVariablesConfig.dbPort}/${environmentVariablesConfig.database}`);
+// 	}
+// }
 
-const db = mongoose.connection;
-db.on('error', (err) => {
-	logger.error(`Connection error with database. ${err}`);
-});
 
-db.once('open', () => {
-	if (environmentVariablesConfig.environment !== ENVIRONMENT.DEVELOPMENT) {
-		logger.info(`Connected with MongoDB service (${ENVIRONMENT.PRODUCTION} mode)`);
-	} else {
-		if (environmentVariablesConfig.formatConnection === 'DNSseedlist' && environmentVariablesConfig.mongoDNSseedlist !== '') {
-			logger.info(`Connected with MongoDB service at "${environmentVariablesConfig.mongoDNSseedlist}" using database "${environmentVariablesConfig.database}" (${ENVIRONMENT.DEVELOPMENT} mode)`);
-		} else {
-			logger.info(`Connected with MongoDB service at "${environmentVariablesConfig.dbHost}" in port "${environmentVariablesConfig.dbPort}" using database "${environmentVariablesConfig.database}" (${ENVIRONMENT.DEVELOPMENT} mode)`);
-		}
-	}
+// const db = mongoose.connection;
+// db.on('error', (err) => {
+// 	logger.error(`Connection error with database. ${err}`);
+// });
 
-	initApplication();
-});
+// db.once('open', () => {
+// 	if (environmentVariablesConfig.environment !== ENVIRONMENT.DEVELOPMENT) {
+// 		logger.info(`Connected with MongoDB service (${ENVIRONMENT.PRODUCTION} mode)`);
+// 	} else {
+// 		if (environmentVariablesConfig.formatConnection === 'DNSseedlist' && environmentVariablesConfig.mongoDNSseedlist !== '') {
+// 			logger.info(`Connected with MongoDB service at "${environmentVariablesConfig.mongoDNSseedlist}" using database "${environmentVariablesConfig.database}" (${ENVIRONMENT.DEVELOPMENT} mode)`);
+// 		} else {
+// 			logger.info(`Connected with MongoDB service at "${environmentVariablesConfig.dbHost}" in port "${environmentVariablesConfig.dbPort}" using database "${environmentVariablesConfig.database}" (${ENVIRONMENT.DEVELOPMENT} mode)`);
+// 		}
+// 	}
+
+// 	initApplication();
+// });
 
 const initApplication = async () => {
+	await connectDB();
 	const app = express();
 	if (environmentVariablesConfig.environment === ENVIRONMENT.PRODUCTION) {
 		app.use(helmet());
@@ -105,3 +108,5 @@ const initApplication = async () => {
 		process.exit();
 	});
 };
+
+initApplication();

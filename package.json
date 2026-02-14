@@ -8,9 +8,9 @@
   },
   "type": "module",
   "scripts": {
-    "start": "node .",
-    "dev": "nodemon .",
-    "test": "node --experimental-vm-modules node_modules/.bin/jest",
+    "start": "node src/server",
+    "dev": "nodemon src/server",
+    "test": "jest",
     "test:watch": "node --experimental-vm-modules node_modules/.bin/jest --watchAll",
     "lint": "eslint --ext .js .",
     "clean": "rimraf logs",
@@ -49,6 +49,7 @@
     "lodash.merge": "4.6.2",
     "log4js": "6.9.1",
     "mongoose": "7.6.4",
+    "pg": "^8.18.0",
     "serve-favicon": "2.5.0"
   }
 }
